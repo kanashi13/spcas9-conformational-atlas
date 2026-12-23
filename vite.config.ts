@@ -6,6 +6,9 @@ import {defineConfig} from 'vite';
 
 export default defineConfig(() => {
   return {
+    // GitHub Pages serves project sites under /<repo-name>/.
+    // Must match the exact repository name (case-sensitive).
+    base: '/spcas9-conformational-atlas/',
     plugins: [
       react(),
       tailwindcss(),
