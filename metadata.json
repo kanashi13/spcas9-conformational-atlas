@@ -1,0 +1,6 @@
+{
+  "name": "SpCas9 Conformational Atlas",
+  "description": "Interactive 3D molecular state machine for exploring the seven cryo-EM and crystal conformational states of Streptococcus pyogenes Cas9, quaternion slerp HNH rotation, and 1D DNA PAM scanning.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

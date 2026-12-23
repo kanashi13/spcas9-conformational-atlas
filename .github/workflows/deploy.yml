@@ -1,0 +1,78 @@
+# .github/workflows/deploy.yml
+# Builds SpCas9 Conformational Atlas, caches RCSB PDBs, runs Python state alignment
+# (falling back cleanly to committed public/data/states.json), and deploys to GitHub Pages.
+
+name: Deploy to GitHub Pages
+
+on:
+  push:
+    branches: ["main"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Cache RCSB PDB files
+        uses: actions/cache@v4
+        with:
+          path: public/pdb
+          key: spcas9-pdbs-v1
+
+      - name: Fetch PDBs and refresh states.json
+        continue-on-error: true
+        run: |
+          python -m pip install --upgrade pip biopython numpy
+          python scripts/fetch_pdb.py --out public/pdb
+          python scripts/build_states.py --pdb-dir public/pdb --out public/data/states.json
+
+      - name: Install npm dependencies
+        run: npm ci
+
+      - name: Run logic unit tests
+        run: npx tsx --test src/core/core.test.ts
+
+      - name: Build static site
+        run: npm run build
+
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    needs: build
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
